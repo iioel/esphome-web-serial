@@ -92,13 +92,9 @@ class TerminalWebHandler : public AsyncWebHandler {
   }
 
   void handleRequest(AsyncWebServerRequest *request) override {
-    std::string html(FPSTR(INDEX_HTML));
-    const std::string placeholder = "__WS_PATH__";
-    size_t pos = html.find(placeholder);
-    if (pos != std::string::npos) {
-      html.replace(pos, placeholder.length(), this->ws_path_);
-    }
-    request->send(200, "text/html", html.c_str());
+    String html(FPSTR(INDEX_HTML));
+    html.replace("__WS_PATH__", this->ws_path_.c_str());
+    request->send(200, "text/html", html);
   }
 
  protected:
