@@ -224,20 +224,38 @@
     }
     @media (max-width: 768px) {
       #topbar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
         padding: 6px 8px;
         gap: 6px;
+        min-height: 0;
+        font-size: 12px;
       }
-      #topbar select, #topbar button,
-      .ctrl-wrap input[type="text"], .ctrl-wrap input[type="number"], .ctrl-wrap button {
-        font-size: 16px;
-        min-height: 32px;
+      #topbar select, #topbar button {
+        font-size: 12px;
+        padding: 5px 8px;
+        min-height: 0;
+        flex: 0 0 auto;
+        white-space: nowrap;
       }
       #uart-controls {
-        width: 100%;
-        order: 3;
+        flex-wrap: nowrap;
+        flex: 0 0 auto;
+        gap: 6px;
       }
       #uart-controls label {
         font-size: 12px;
+        white-space: nowrap;
+        flex: 0 0 auto;
+      }
+      .ctrl-wrap input[type="text"], .ctrl-wrap input[type="number"] {
+        font-size: 16px;
+        min-height: 32px;
+      }
+      .ctrl-wrap button {
+        font-size: 12px;
+        padding: 6px 10px;
       }
       #main {
         flex-direction: column;
@@ -555,11 +573,11 @@
             valSpan.className = 'sensor-val';
             row.appendChild(valSpan);
           }
-          const isDiag = d.entity_category === 2 || /heap/i.test(d.name || d.id);
+          const isDiag = d.entity_category === 2 || /heap|reset/i.test(d.name || objId);
           (isDiag ? diagEl : sensorsEl).appendChild(row);
           sensorRows.set(d.id, row);
         }
-        row.querySelector('.sensor-name').textContent = d.name || d.id;
+        row.querySelector('.sensor-name').textContent = d.name || objId;
         const valEl = row.querySelector('.sensor-val');
         if (valEl) valEl.textContent = d.state ?? d.value ?? '';
         const inpEl = row.querySelector('input[type="text"], input[type="number"]');
