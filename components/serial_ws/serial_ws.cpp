@@ -90,7 +90,9 @@ void SerialWSComponent::setup() {
     return;
   }
 
-  this->fs_ready_ = LittleFS.begin();
+  if (this->history_persist_) {
+    this->fs_ready_ = LittleFS.begin();
+  }
   if (this->fs_ready_ && LittleFS.exists(CONFIG_FILE) && this->parent_ != nullptr) {
     File f = LittleFS.open(CONFIG_FILE, "r");
     if (f) {
@@ -200,7 +202,7 @@ void SerialWSComponent::loop() {
   }
 
   uint32_t now = millis();
-  if (this->dirty_ && (now - this->last_flush_ >= FLUSH_INTERVAL_MS)) {
+  if (this->history_persist_ && this->dirty_ && (now - this->last_flush_ >= FLUSH_INTERVAL_MS)) {
     this->last_flush_ = now;
     this->flush_history_();
   }
@@ -227,6 +229,7 @@ void SerialWSComponent::on_ws_event_(AsyncWebSocket *server, AsyncWebSocketClien
 void SerialWSComponent::dump_config() {
   ESP_LOGCONFIG(TAG, "Serial WebSocket:");
   ESP_LOGCONFIG(TAG, "  WebSocket path: %s", this->ws_path_.c_str());
+  ESP_LOGCONFIG(TAG, "  History persist: %s", YESNO(this->history_persist_));
   ESP_LOGCONFIG(TAG, "  History size: %u bytes", static_cast<unsigned>(this->history_size_));
 }
 

@@ -13,6 +13,7 @@ namespace serial_ws {
 class SerialWSComponent : public Component, public uart::UARTDevice {
  public:
   void set_ws_path(const std::string &ws_path) { this->ws_path_ = ws_path; }
+  void set_history_persist(bool history_persist) { this->history_persist_ = history_persist; }
   void set_history_size(size_t history_size) { this->history_size_ = history_size; }
 
   void setup() override;
@@ -27,6 +28,7 @@ class SerialWSComponent : public Component, public uart::UARTDevice {
   void flush_history_();
 
   std::string ws_path_{"/serial"};
+  bool history_persist_{false};
   size_t history_size_{2048};
   std::string history_;
   bool dirty_{false};
