@@ -327,14 +327,14 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       if (open) out += '</span>';
       return out;
     };
-    const es = new EventSource('/events');
+    const es = new EventSource('/events', { withCredentials: true });
     es.addEventListener('state', (e) => {
       try {
         const d = JSON.parse(e.data);
         if (!d.id) return;
-        const dash = d.id.indexOf('-');
-        const domain = dash > 0 ? d.id.slice(0, dash) : '';
-        const objId = dash > 0 ? d.id.slice(dash + 1) : d.id;
+        const m = /^([a-z_]+)[-\/](.+)$/.exec(d.id);
+        const domain = m ? m[1] : '';
+        const objId = m ? m[2] : d.id;
         let row = sensorRows.get(d.id);
         if (!row) {
           row = document.createElement('div');
