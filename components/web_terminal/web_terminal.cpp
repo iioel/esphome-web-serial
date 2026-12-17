@@ -177,21 +177,21 @@ class TerminalWebHandler : public AsyncWebHandler {
   void handleRequest(AsyncWebServerRequest *request) override {
     const String &url = request->url();
     if (url == "/xterm.min.css") {
-      auto *res = request->beginResponse(200, "text/css", XTERM_CSS_GZ, XTERM_CSS_GZ_len);
+      auto *res = request->beginResponse_P(200, "text/css", XTERM_CSS_GZ, XTERM_CSS_GZ_len);
       res->addHeader("Content-Encoding", "gzip");
       res->addHeader("Cache-Control", "max-age=86400");
       request->send(res);
       return;
     }
     if (url == "/xterm.min.js") {
-      auto *res = request->beginResponse(200, "application/javascript", XTERM_JS_GZ, XTERM_JS_GZ_len);
+      auto *res = request->beginResponse_P(200, "application/javascript", XTERM_JS_GZ, XTERM_JS_GZ_len);
       res->addHeader("Content-Encoding", "gzip");
       res->addHeader("Cache-Control", "max-age=86400");
       request->send(res);
       return;
     }
     if (url == "/xterm-addon-fit.min.js") {
-      auto *res = request->beginResponse(200, "application/javascript", XTERM_FIT_JS_GZ, XTERM_FIT_JS_GZ_len);
+      auto *res = request->beginResponse_P(200, "application/javascript", XTERM_FIT_JS_GZ, XTERM_FIT_JS_GZ_len);
       res->addHeader("Content-Encoding", "gzip");
       res->addHeader("Cache-Control", "max-age=86400");
       request->send(res);
