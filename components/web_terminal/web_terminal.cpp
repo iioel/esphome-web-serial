@@ -12,7 +12,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
   <title>ESPHome Serial Console</title>
   <link rel="stylesheet" href="/xterm.min.css" />
   <style>
@@ -30,20 +30,27 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
     }
+    body {
+      display: flex;
+      flex-direction: column;
+    }
     #topbar {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
-      height: 40px;
-      padding: 0 12px;
+      gap: 6px 8px;
+      min-height: 40px;
+      padding: 6px 12px;
       font-size: 13px;
       background: var(--card);
       border-bottom: 1px solid var(--border);
+      flex: 0 0 auto;
     }
     #topbar label {
       display: flex;
@@ -58,6 +65,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       border-radius: 6px;
       padding: 3px 8px;
       font-size: 12px;
+      touch-action: manipulation;
     }
     #topbar button {
       cursor: pointer;
@@ -68,16 +76,59 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
     #status {
       margin-right: auto;
       font-weight: 500;
+      white-space: nowrap;
+    }
+    #uart-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+    }
+    #mobile-keys {
+      display: none;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 6px;
+      padding: 6px 8px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      flex: 0 0 auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    #mobile-keys button {
+      background: #27272a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      touch-action: manipulation;
+    }
+    #mobile-keys button:active {
+      border-color: var(--accent);
+      background: #333338;
     }
     #main {
       display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
       width: 100%;
-      height: calc(100% - 40px);
+    }
+    #terminal-col {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
     }
     #terminal-wrap {
       flex: 1 1 auto;
       min-width: 0;
-      height: 100%;
+      min-height: 0;
       padding: 6px;
       background: #000;
     }
@@ -128,16 +179,17 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
     }
     .sensor-row {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px 8px;
       padding: 5px 0;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     }
     .sensor-row:last-child { border-bottom: none; }
     .sensor-name { color: var(--muted); }
     .sensor-val { font-weight: 600; color: var(--text); }
-    .ctrl-wrap { display: flex; align-items: center; gap: 4px; }
+    .ctrl-wrap { display: flex; align-items: center; gap: 4px; max-width: 100%; }
     .ctrl-wrap input[type="text"], .ctrl-wrap input[type="number"] {
       background: #27272a;
       color: var(--text);
@@ -146,6 +198,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       padding: 2px 6px;
       font-size: 12px;
       width: 120px;
+      min-width: 0;
     }
     .ctrl-wrap button {
       background: #27272a;
@@ -155,6 +208,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       padding: 2px 8px;
       font-size: 11px;
       cursor: pointer;
+      touch-action: manipulation;
     }
     .ctrl-wrap button:hover { border-color: var(--accent); }
     #logs-card {
@@ -173,50 +227,125 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       white-space: pre-wrap;
       word-break: break-word;
     }
+    @media (pointer: coarse), (max-width: 768px) {
+      #mobile-keys {
+        display: flex;
+      }
+    }
+    @media (max-width: 768px) {
+      #topbar {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      #topbar select, #topbar button,
+      .ctrl-wrap input[type="text"], .ctrl-wrap input[type="number"], .ctrl-wrap button {
+        font-size: 16px;
+        min-height: 32px;
+      }
+      #uart-controls {
+        width: 100%;
+        order: 3;
+      }
+      #uart-controls label {
+        font-size: 12px;
+      }
+      #main {
+        flex-direction: column;
+      }
+      #terminal-col {
+        flex: 1 1 55%;
+        height: auto;
+      }
+      #side {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        height: 45%;
+        border-left: none;
+        border-top: 1px solid var(--border);
+        overflow-y: auto;
+        padding: 8px;
+        gap: 8px;
+      }
+      #sensors-card, #diag-card {
+        max-height: none;
+      }
+      #logs-card {
+        flex: 1 0 150px;
+        min-height: 150px;
+      }
+      @media (max-height: 500px) {
+        #side {
+          display: none;
+        }
+      }
+      .ctrl-wrap {
+        flex: 1 1 auto;
+        justify-content: flex-end;
+      }
+      .ctrl-wrap input[type="text"], .ctrl-wrap input[type="number"] {
+        flex: 1 1 110px;
+        width: auto;
+      }
+    }
   </style>
 </head>
 <body>
   <div id="topbar">
     <span id="status">Connecting...</span>
-    <label>Baud:
-      <select id="baud">
-        <option value="9600">9600</option>
-        <option value="19200">19200</option>
-        <option value="38400">38400</option>
-        <option value="57600">57600</option>
-        <option value="115200" selected>115200</option>
-        <option value="230400">230400</option>
-        <option value="460800">460800</option>
-        <option value="921600">921600</option>
-        <option value="1500000">1500000</option>
-      </select>
-    </label>
-    <label>Data:
-      <select id="databits">
-        <option value="5">5</option>
-        <option value="6">6</option>
-        <option value="7">7</option>
-        <option value="8" selected>8</option>
-      </select>
-    </label>
-    <label>Parity:
-      <select id="parity">
-        <option value="NONE" selected>NONE</option>
-        <option value="EVEN">EVEN</option>
-        <option value="ODD">ODD</option>
-      </select>
-    </label>
-    <label>Stop:
-      <select id="stopbits">
-        <option value="1" selected>1</option>
-        <option value="2">2</option>
-      </select>
-    </label>
-    <button id="apply">Apply</button>
+    <div id="uart-controls">
+      <label>Baud:
+        <select id="baud">
+          <option value="9600">9600</option>
+          <option value="19200">19200</option>
+          <option value="38400">38400</option>
+          <option value="57600">57600</option>
+          <option value="115200" selected>115200</option>
+          <option value="230400">230400</option>
+          <option value="460800">460800</option>
+          <option value="921600">921600</option>
+          <option value="1500000">1500000</option>
+        </select>
+      </label>
+      <label>Data:
+        <select id="databits">
+          <option value="5">5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+          <option value="8" selected>8</option>
+        </select>
+      </label>
+      <label>Parity:
+        <select id="parity">
+          <option value="NONE" selected>NONE</option>
+          <option value="EVEN">EVEN</option>
+          <option value="ODD">ODD</option>
+        </select>
+      </label>
+      <label>Stop:
+        <select id="stopbits">
+          <option value="1" selected>1</option>
+          <option value="2">2</option>
+        </select>
+      </label>
+      <button id="apply">Apply</button>
+    </div>
     <button id="toggle-side">Panel</button>
   </div>
   <div id="main">
-    <div id="terminal-wrap"><div id="terminal"></div></div>
+    <div id="terminal-col">
+      <div id="terminal-wrap"><div id="terminal"></div></div>
+      <div id="mobile-keys">
+        <button data-seq="\x1b">Esc</button>
+        <button data-seq="\t">Tab</button>
+        <button data-seq="\x03">Ctrl+C</button>
+        <button data-seq="\x04">Ctrl+D</button>
+        <button data-seq="\x1b[A">&#8593;</button>
+        <button data-seq="\x1b[B">&#8595;</button>
+        <button data-seq="\x1b[D">&#8592;</button>
+        <button data-seq="\x1b[C">&#8594;</button>
+      </div>
+    </div>
     <div id="side">
       <div id="sensors-card" class="card">
         <div class="card-header">Sensors &amp; Controls</div>
@@ -236,16 +365,39 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   <script src="/xterm-addon-fit.min.js"></script>
   <script>
     const statusEl = document.getElementById('status');
-    const term = new Terminal({ cursorBlink: true, convertEol: true });
+    const isSmallScreen = () => window.innerWidth <= 768;
+    const term = new Terminal({
+      cursorBlink: true,
+      convertEol: true,
+      fontSize: isSmallScreen() ? 12 : 14,
+      scrollback: 1000
+    });
     const fitAddon = new FitAddon.FitAddon();
     term.loadAddon(fitAddon);
     term.open(document.getElementById('terminal'));
-    fitAddon.fit();
-    window.addEventListener('resize', () => fitAddon.fit());
+
+    const refit = () => {
+      const targetSize = isSmallScreen() ? 12 : 14;
+      if (term.options.fontSize !== targetSize) {
+        term.options.fontSize = targetSize;
+      }
+      fitAddon.fit();
+    };
+    refit();
+    window.addEventListener('resize', refit);
+    if (window.ResizeObserver) {
+      new ResizeObserver(refit).observe(document.getElementById('terminal-wrap'));
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        document.body.style.height = window.visualViewport.height + 'px';
+        setTimeout(refit, 50);
+      });
+    }
 
     document.getElementById('toggle-side').addEventListener('click', () => {
       document.getElementById('side').classList.toggle('hidden');
-      setTimeout(() => fitAddon.fit(), 50);
+      setTimeout(refit, 50);
     });
 
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -272,30 +424,56 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       }
     };
 
-    term.onData((data) => {
+    const sendRaw = (data) => {
       if (ws.readyState === WebSocket.OPEN) {
         ws.send(data);
       }
+    };
+    term.onData(sendRaw);
+
+    const keyMap = {
+      '\\x1b': '\x1b',
+      '\\t': '\t',
+      '\\x03': '\x03',
+      '\\x04': '\x04',
+      '\\x1b[A': '\x1b[A',
+      '\\x1b[B': '\x1b[B',
+      '\\x1b[D': '\x1b[D',
+      '\\x1b[C': '\x1b[C'
+    };
+    document.querySelectorAll('#mobile-keys button').forEach((btn) => {
+      const handler = (ev) => {
+        ev.preventDefault();
+        const seq = keyMap[btn.dataset.seq] || btn.dataset.seq;
+        sendRaw(seq);
+        term.focus();
+      };
+      btn.addEventListener('pointerdown', handler);
     });
 
     const configUrl = '__WS_PATH__/config';
-    fetch(configUrl).then(r => r.json()).then(cfg => {
+    fetch(configUrl, { credentials: 'include' }).then(r => r.json()).then(cfg => {
       if (cfg.baud_rate) document.getElementById('baud').value = cfg.baud_rate;
       if (cfg.data_bits) document.getElementById('databits').value = cfg.data_bits;
       if (cfg.parity) document.getElementById('parity').value = cfg.parity;
       if (cfg.stop_bits) document.getElementById('stopbits').value = cfg.stop_bits;
     }).catch(() => {});
 
-    document.getElementById('apply').addEventListener('click', () => {
+    const applyBtn = document.getElementById('apply');
+    applyBtn.addEventListener('click', () => {
       const params = new URLSearchParams({
         baud_rate: document.getElementById('baud').value,
         data_bits: document.getElementById('databits').value,
         parity: document.getElementById('parity').value,
         stop_bits: document.getElementById('stopbits').value,
       });
-      fetch(`${configUrl}?${params.toString()}`, { method: 'POST' })
+      fetch(`${configUrl}?${params.toString()}`, { method: 'POST', credentials: 'include' })
         .then(r => r.json())
-        .then(() => term.focus())
+        .then(() => {
+          applyBtn.textContent = 'Saved';
+          setTimeout(() => { applyBtn.textContent = 'Apply'; }, 1200);
+          term.focus();
+        })
         .catch(() => {});
     });
 
