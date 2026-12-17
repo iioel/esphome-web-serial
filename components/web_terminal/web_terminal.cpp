@@ -73,6 +73,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
         <option value="230400">230400</option>
         <option value="460800">460800</option>
         <option value="921600">921600</option>
+        <option value="1500000">1500000</option>
       </select>
     </label>
     <label>Data:

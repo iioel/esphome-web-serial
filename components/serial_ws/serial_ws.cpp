@@ -165,8 +165,12 @@ void SerialWSComponent::on_ws_event_(AsyncWebSocket *server, AsyncWebSocketClien
                                      AwsEventType type, void *arg, uint8_t *data, size_t len) {
   if (type == WS_EVT_CONNECT) {
     ESP_LOGD(TAG, "WebSocket client #%u connected", client->id());
-    if (!this->history_.empty()) {
-      client->text(this->history_.c_str(), this->history_.size());
+    if (!this->history_.empty() && client->canSend()) {
+      const size_t max_chunk = 512;
+      for (size_t off = 0; off < this->history_.size() && client->canSend(); off += max_chunk) {
+        size_t n = std::min(max_chunk, this->history_.size() - off);
+        client->text(this->history_.c_str() + off, n);
+      }
     }
   } else if (type == WS_EVT_DISCONNECT) {
     ESP_LOGD(TAG, "WebSocket client #%u disconnected", client->id());
