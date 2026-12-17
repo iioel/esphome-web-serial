@@ -73,7 +73,6 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
     };
 
     term.onData((data) => {
-      if (data === '\x04') return;
       if (ws.readyState === WebSocket.OPEN) {
         ws.send(data);
       }
