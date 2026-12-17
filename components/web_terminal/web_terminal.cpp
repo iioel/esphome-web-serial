@@ -117,11 +117,11 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       background: rgba(124, 106, 242, 0.12);
       border-bottom: 1px solid var(--border);
     }
-    #sensors-card {
+    #sensors-card, #diag-card {
       flex: 0 0 auto;
-      max-height: 40%;
+      max-height: 28%;
     }
-    #sensors {
+    #sensors, #diag {
       overflow-y: auto;
       padding: 4px 12px;
       font-size: 12px;
@@ -200,6 +200,10 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
         <div class="card-header">Sensors &amp; Controls</div>
         <div id="sensors"></div>
       </div>
+      <div id="diag-card" class="card">
+        <div class="card-header">Diagnostic</div>
+        <div id="diag"></div>
+      </div>
       <div id="logs-card" class="card">
         <div class="card-header">Debug Log</div>
         <pre id="logs"></pre>
@@ -274,6 +278,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
     });
 
     const sensorsEl = document.getElementById('sensors');
+    const diagEl = document.getElementById('diag');
     const logsEl = document.getElementById('logs');
     const sensorRows = new Map();
     const es = new EventSource('/events');
@@ -286,7 +291,8 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
           row = document.createElement('div');
           row.className = 'sensor-row';
           row.innerHTML = '<span class="sensor-name"></span><span class="sensor-val"></span>';
-          sensorsEl.appendChild(row);
+          const isDiag = d.entity_category === 2 || /heap/i.test(d.name || d.id);
+          (isDiag ? diagEl : sensorsEl).appendChild(row);
           sensorRows.set(d.id, row);
         }
         row.querySelector('.sensor-name').textContent = d.name || d.id;
