@@ -349,7 +349,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
             inp.type = 'text';
             const btn = document.createElement('button');
             btn.textContent = 'Send';
-            const send = () => fetch(`/text/${objId}/set?value=${encodeURIComponent(inp.value)}`, { method: 'POST' });
+            const send = () => fetch(`/text/${objId}/set?value=${encodeURIComponent(inp.value)}`, { method: 'POST', credentials: 'include' });
             btn.onclick = send;
             inp.onkeydown = (ev) => { if (ev.key === 'Enter') send(); };
             wrap.append(inp, btn);
@@ -359,7 +359,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
             wrap.className = 'ctrl-wrap';
             const btn = document.createElement('button');
             btn.textContent = 'Press';
-            btn.onclick = () => fetch(`/button/${objId}/press`, { method: 'POST' });
+            btn.onclick = () => fetch(`/button/${objId}/press`, { method: 'POST', credentials: 'include' });
             wrap.appendChild(btn);
             row.appendChild(wrap);
           } else if (domain === 'switch') {
@@ -367,7 +367,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
             wrap.className = 'ctrl-wrap';
             const cb = document.createElement('input');
             cb.type = 'checkbox';
-            cb.onchange = () => fetch(`/switch/${objId}/${cb.checked ? 'turn_on' : 'turn_off'}`, { method: 'POST' });
+            cb.onchange = () => fetch(`/switch/${objId}/${cb.checked ? 'turn_on' : 'turn_off'}`, { method: 'POST', credentials: 'include' });
             wrap.appendChild(cb);
             row.appendChild(wrap);
           } else if (domain === 'number') {
@@ -377,7 +377,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
             inp.type = 'number';
             const btn = document.createElement('button');
             btn.textContent = 'Set';
-            btn.onclick = () => fetch(`/number/${objId}/set?value=${encodeURIComponent(inp.value)}`, { method: 'POST' });
+            btn.onclick = () => fetch(`/number/${objId}/set?value=${encodeURIComponent(inp.value)}`, { method: 'POST', credentials: 'include' });
             wrap.append(inp, btn);
             row.appendChild(wrap);
           } else {
