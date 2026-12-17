@@ -150,7 +150,7 @@ void SerialWSComponent::loop() {
   if (count > 0) {
     this->append_history_(reinterpret_cast<const char *>(buf), count);
     if (this->ws_->count() > 0) {
-      this->ws_->textAll(reinterpret_cast<const char *>(buf), count);
+      this->ws_->binaryAll(reinterpret_cast<const char *>(buf), count);
     }
   }
 
@@ -161,7 +161,7 @@ void SerialWSComponent::loop() {
       const size_t max_chunk = 512;
       for (size_t off = 0; off < this->history_.size() && c->canSend(); off += max_chunk) {
         size_t n = std::min(max_chunk, this->history_.size() - off);
-        c->text(this->history_.c_str() + off, n);
+        c->binary(this->history_.c_str() + off, n);
       }
     }
   }

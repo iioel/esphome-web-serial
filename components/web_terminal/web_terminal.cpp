@@ -113,6 +113,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(`${proto}//${location.host}__WS_PATH__`);
+    ws.binaryType = 'arraybuffer';
 
     ws.onopen = () => {
       statusEl.textContent = 'Connected';
@@ -127,7 +128,11 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       statusEl.style.color = '#f44747';
     };
     ws.onmessage = (event) => {
-      term.write(event.data);
+      if (event.data instanceof ArrayBuffer) {
+        term.write(new Uint8Array(event.data));
+      } else {
+        term.write(event.data);
+      }
     };
 
     term.onData((data) => {
