@@ -11,7 +11,7 @@ static const char *const TAG = "serial_ws";
 static const char *const HISTORY_FILE = "/serial.log";
 static const uint32_t FLUSH_INTERVAL_MS = 30000;
 
-static const char *parity_to_str(uart::UARTParityOptions p) {
+static const char *parity_str(uart::UARTParityOptions p) {
   switch (p) {
     case uart::UART_CONFIG_PARITY_EVEN:
       return "EVEN";
@@ -63,7 +63,7 @@ class SerialConfigHandler : public AsyncWebHandler {
     snprintf(buf, sizeof(buf),
              "{\"baud_rate\":%u,\"data_bits\":%u,\"parity\":\"%s\",\"stop_bits\":%u}",
              this->uart_->get_baud_rate(), this->uart_->get_data_bits(),
-             parity_to_str(this->uart_->get_parity()), this->uart_->get_stop_bits());
+             parity_str(this->uart_->get_parity()), this->uart_->get_stop_bits());
     request->send(200, "application/json", buf);
   }
 
