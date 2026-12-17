@@ -13,6 +13,7 @@ class WebTerminalComponent : public Component {
  public:
   void set_ws_path(const std::string &ws_path) { this->ws_path_ = ws_path; }
   void set_web_path(const std::string &web_path) { this->web_path_ = web_path; }
+  void set_wireguard_ip(const std::string &wireguard_ip) { this->wireguard_ip_ = wireguard_ip; }
 
   void setup() override;
   void dump_config() override;
@@ -21,6 +22,7 @@ class WebTerminalComponent : public Component {
  protected:
   std::string ws_path_{"/serial"};
   std::string web_path_{"/terminal"};
+  std::string wireguard_ip_;
 };
 
 }  // namespace web_terminal

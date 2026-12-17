@@ -25,10 +25,15 @@ static const char *parity_str(uart::UARTParityOptions p) {
 
 class SerialConfigHandler : public AsyncWebHandler {
  public:
-  SerialConfigHandler(uart::UARTComponent *uart, const std::string &path)
-      : uart_(uart), path_(path) {}
+  SerialConfigHandler(uart::UARTComponent *uart, const std::string &path,
+                      const std::string &wireguard_ip)
+      : uart_(uart), path_(path), wireguard_ip_(wireguard_ip) {}
 
   bool canHandle(AsyncWebServerRequest *request) const override {
+    if (!this->wireguard_ip_.empty() &&
+        request->client()->localIP().toString() != this->wireguard_ip_.c_str()) {
+      return false;
+    }
     return (request->method() == HTTP_GET || request->method() == HTTP_POST) &&
            request->url() == this->path_.c_str();
   }
@@ -81,6 +86,7 @@ class SerialConfigHandler : public AsyncWebHandler {
  protected:
   uart::UARTComponent *uart_;
   std::string path_;
+  std::string wireguard_ip_;
 };
 
 void SerialWSComponent::setup() {
@@ -138,7 +144,7 @@ void SerialWSComponent::setup() {
 
   web_server_base::global_web_server_base->add_handler(this->ws_);
   web_server_base::global_web_server_base->add_handler(
-      new SerialConfigHandler(this->parent_, this->ws_path_ + "/config"));
+      new SerialConfigHandler(this->parent_, this->ws_path_ + "/config", this->wireguard_ip_));
 }
 
 void SerialWSComponent::append_history_(const char *data, size_t len) {
@@ -211,6 +217,12 @@ void SerialWSComponent::loop() {
 void SerialWSComponent::on_ws_event_(AsyncWebSocket *server, AsyncWebSocketClient *client,
                                      AwsEventType type, void *arg, uint8_t *data, size_t len) {
   if (type == WS_EVT_CONNECT) {
+    if (!this->wireguard_ip_.empty() &&
+        client->client()->localIP().toString() != this->wireguard_ip_.c_str()) {
+      ESP_LOGW(TAG, "Rejected non-WireGuard WebSocket client #%u", client->id());
+      client->close(4003, "WireGuard only");
+      return;
+    }
     ESP_LOGD(TAG, "WebSocket client #%u connected", client->id());
     if (!this->history_.empty()) {
       this->replay_client_id_ = client->id();

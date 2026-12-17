@@ -414,11 +414,16 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 
 class TerminalWebHandler : public AsyncWebHandler {
  public:
-  TerminalWebHandler(const std::string &web_path, const std::string &ws_path)
-      : web_path_(web_path), ws_path_(ws_path) {}
+  TerminalWebHandler(const std::string &web_path, const std::string &ws_path,
+                     const std::string &wireguard_ip)
+      : web_path_(web_path), ws_path_(ws_path), wireguard_ip_(wireguard_ip) {}
 
   bool canHandle(AsyncWebServerRequest *request) const override {
     if (request->method() != HTTP_GET) {
+      return false;
+    }
+    if (!this->wireguard_ip_.empty() &&
+        request->client()->localIP().toString() != this->wireguard_ip_.c_str()) {
       return false;
     }
     const String &url = request->url();
@@ -457,6 +462,7 @@ class TerminalWebHandler : public AsyncWebHandler {
  protected:
   std::string web_path_;
   std::string ws_path_;
+  std::string wireguard_ip_;
 };
 
 void WebTerminalComponent::setup() {
@@ -467,7 +473,7 @@ void WebTerminalComponent::setup() {
   }
 
   web_server_base::global_web_server_base->add_handler(
-      new TerminalWebHandler(this->web_path_, this->ws_path_));
+      new TerminalWebHandler(this->web_path_, this->ws_path_, this->wireguard_ip_));
 }
 
 void WebTerminalComponent::dump_config() {

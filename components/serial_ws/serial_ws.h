@@ -15,6 +15,7 @@ class SerialWSComponent : public Component, public uart::UARTDevice {
   void set_ws_path(const std::string &ws_path) { this->ws_path_ = ws_path; }
   void set_history_persist(bool history_persist) { this->history_persist_ = history_persist; }
   void set_history_size(size_t history_size) { this->history_size_ = history_size; }
+  void set_wireguard_ip(const std::string &wireguard_ip) { this->wireguard_ip_ = wireguard_ip; }
 
   void setup() override;
   void loop() override;
@@ -28,6 +29,7 @@ class SerialWSComponent : public Component, public uart::UARTDevice {
   void flush_history_();
 
   std::string ws_path_{"/serial"};
+  std::string wireguard_ip_;
   bool history_persist_{false};
   size_t history_size_{2048};
   std::string history_;
