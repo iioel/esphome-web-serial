@@ -16,47 +16,140 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   <title>ESPHome Serial Console</title>
   <link rel="stylesheet" href="/xterm.min.css" />
   <style>
+    :root {
+      --bg: #111113;
+      --card: #1c1c1f;
+      --border: #3a344c;
+      --accent: #7c6af2;
+      --text: #e4e4e7;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
-      background: #1e1e1e;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
-      font-family: sans-serif;
     }
     #topbar {
       display: flex;
       align-items: center;
-      gap: 10px;
-      height: 34px;
+      gap: 8px;
+      height: 40px;
       padding: 0 12px;
       font-size: 13px;
-      color: #ccc;
-      background: #252526;
-      border-bottom: 1px solid #333;
-      box-sizing: border-box;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+    }
+    #topbar label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--muted);
     }
     #topbar select, #topbar button {
-      background: #3c3c3c;
-      color: #eee;
-      border: 1px solid #555;
-      border-radius: 3px;
-      padding: 2px 6px;
+      background: #27272a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
       font-size: 12px;
     }
     #topbar button {
       cursor: pointer;
     }
     #topbar button:hover {
-      background: #4c4c4c;
+      border-color: var(--accent);
     }
     #status {
       margin-right: auto;
+      font-weight: 500;
+    }
+    #main {
+      display: flex;
+      width: 100%;
+      height: calc(100% - 40px);
+    }
+    #terminal-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+      padding: 6px;
+      background: #000;
     }
     #terminal {
       width: 100%;
-      height: calc(100% - 34px);
+      height: 100%;
+    }
+    #side {
+      width: 36%;
+      min-width: 280px;
+      max-width: 520px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px;
+      background: var(--bg);
+      border-left: 1px solid var(--border);
+      overflow: hidden;
+    }
+    #side.hidden {
+      display: none;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      background: rgba(124, 106, 242, 0.12);
+      border-bottom: 1px solid var(--border);
+    }
+    #sensors-card {
+      flex: 0 0 auto;
+      max-height: 40%;
+    }
+    #sensors {
+      overflow-y: auto;
+      padding: 4px 12px;
+      font-size: 12px;
+    }
+    .sensor-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .sensor-row:last-child { border-bottom: none; }
+    .sensor-name { color: var(--muted); }
+    .sensor-val { font-weight: 600; color: var(--text); }
+    #logs-card {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    #logs {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 8px 10px;
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
   </style>
 </head>
@@ -98,8 +191,21 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       </select>
     </label>
     <button id="apply">Apply</button>
+    <button id="toggle-side">Panel</button>
   </div>
-  <div id="terminal"></div>
+  <div id="main">
+    <div id="terminal-wrap"><div id="terminal"></div></div>
+    <div id="side">
+      <div id="sensors-card" class="card">
+        <div class="card-header">Sensors &amp; Controls</div>
+        <div id="sensors"></div>
+      </div>
+      <div id="logs-card" class="card">
+        <div class="card-header">Debug Log</div>
+        <pre id="logs"></pre>
+      </div>
+    </div>
+  </div>
   <script src="/xterm.min.js"></script>
   <script src="/xterm-addon-fit.min.js"></script>
   <script>
@@ -110,6 +216,11 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
     term.open(document.getElementById('terminal'));
     fitAddon.fit();
     window.addEventListener('resize', () => fitAddon.fit());
+
+    document.getElementById('toggle-side').addEventListener('click', () => {
+      document.getElementById('side').classList.toggle('hidden');
+      setTimeout(() => fitAddon.fit(), 50);
+    });
 
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(`${proto}//${location.host}__WS_PATH__`);
@@ -160,6 +271,35 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
         .then(r => r.json())
         .then(() => term.focus())
         .catch(() => {});
+    });
+
+    const sensorsEl = document.getElementById('sensors');
+    const logsEl = document.getElementById('logs');
+    const sensorRows = new Map();
+    const es = new EventSource('/events');
+    es.addEventListener('state', (e) => {
+      try {
+        const d = JSON.parse(e.data);
+        if (!d.id) return;
+        let row = sensorRows.get(d.id);
+        if (!row) {
+          row = document.createElement('div');
+          row.className = 'sensor-row';
+          row.innerHTML = '<span class="sensor-name"></span><span class="sensor-val"></span>';
+          sensorsEl.appendChild(row);
+          sensorRows.set(d.id, row);
+        }
+        row.querySelector('.sensor-name').textContent = d.name || d.id;
+        row.querySelector('.sensor-val').textContent = d.state ?? d.value ?? '';
+      } catch (_) {}
+    });
+    es.addEventListener('log', (e) => {
+      const clean = e.data.replace(/\x1b\[[0-9;]*m/g, '');
+      logsEl.textContent += clean + '\n';
+      if (logsEl.textContent.length > 16384) {
+        logsEl.textContent = logsEl.textContent.slice(-12288);
+      }
+      logsEl.scrollTop = logsEl.scrollHeight;
     });
   </script>
 </body>
