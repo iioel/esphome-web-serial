@@ -9,6 +9,7 @@ namespace serial_ws {
 
 static const char *const TAG = "serial_ws";
 static const char *const HISTORY_FILE = "/serial.log";
+static const char *const CONFIG_FILE = "/uart_cfg.txt";
 static const uint32_t FLUSH_INTERVAL_MS = 30000;
 
 static const char *parity_str(uart::UARTParityOptions p) {
@@ -58,6 +59,16 @@ class SerialConfigHandler : public AsyncWebHandler {
         this->uart_->set_stop_bits(request->getParam("stop_bits")->value().toInt());
       }
       this->uart_->load_settings();
+      if (LittleFS.begin()) {
+        File f = LittleFS.open(CONFIG_FILE, "w");
+        if (f) {
+          f.printf("%u,%u,%s,%u\n", this->uart_->get_baud_rate(),
+                   this->uart_->get_data_bits(),
+                   parity_str(this->uart_->get_parity()),
+                   this->uart_->get_stop_bits());
+          f.close();
+        }
+      }
     }
     char buf[128];
     snprintf(buf, sizeof(buf),
@@ -80,6 +91,28 @@ void SerialWSComponent::setup() {
   }
 
   this->fs_ready_ = LittleFS.begin();
+  if (this->fs_ready_ && LittleFS.exists(CONFIG_FILE) && this->parent_ != nullptr) {
+    File f = LittleFS.open(CONFIG_FILE, "r");
+    if (f) {
+      String line = f.readStringUntil('\n');
+      f.close();
+      unsigned int baud = 0, dbits = 0, sbits = 0;
+      char par[8] = {0};
+      if (sscanf(line.c_str(), "%u,%u,%7[^,],%u", &baud, &dbits, par, &sbits) == 4 && baud > 0) {
+        this->parent_->set_baud_rate(baud);
+        this->parent_->set_data_bits(dbits);
+        if (strcmp(par, "EVEN") == 0) {
+          this->parent_->set_parity(uart::UART_CONFIG_PARITY_EVEN);
+        } else if (strcmp(par, "ODD") == 0) {
+          this->parent_->set_parity(uart::UART_CONFIG_PARITY_ODD);
+        } else {
+          this->parent_->set_parity(uart::UART_CONFIG_PARITY_NONE);
+        }
+        this->parent_->set_stop_bits(sbits);
+        this->parent_->load_settings();
+      }
+    }
+  }
   if (this->fs_ready_ && LittleFS.exists(HISTORY_FILE)) {
     File f = LittleFS.open(HISTORY_FILE, "r");
     if (f) {
