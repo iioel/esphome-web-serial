@@ -129,12 +129,34 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
     .sensor-row {
       display: flex;
       justify-content: space-between;
+      align-items: center;
+      gap: 8px;
       padding: 5px 0;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     }
     .sensor-row:last-child { border-bottom: none; }
     .sensor-name { color: var(--muted); }
     .sensor-val { font-weight: 600; color: var(--text); }
+    .ctrl-wrap { display: flex; align-items: center; gap: 4px; }
+    .ctrl-wrap input[type="text"], .ctrl-wrap input[type="number"] {
+      background: #27272a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 12px;
+      width: 120px;
+    }
+    .ctrl-wrap button {
+      background: #27272a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .ctrl-wrap button:hover { border-color: var(--accent); }
     #logs-card {
       flex: 1 1 auto;
       min-height: 0;
@@ -281,29 +303,107 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
     const diagEl = document.getElementById('diag');
     const logsEl = document.getElementById('logs');
     const sensorRows = new Map();
+    const ansiColors = {
+      '30': '#6b7280', '31': '#ef4444', '32': '#22c55e', '33': '#eab308',
+      '34': '#3b82f6', '35': '#c084fc', '36': '#06b6d4', '37': '#e4e4e7',
+      '90': '#71717a', '91': '#f87171', '92': '#4ade80', '93': '#facc15',
+      '94': '#60a5fa', '95': '#d8b4fe', '96': '#22d3ee', '97': '#ffffff'
+    };
+    const escHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const ansiToHtml = (s) => {
+      let out = '', open = false;
+      const parts = s.split(/(\x1b\[[0-9;]*m)/g);
+      for (const p of parts) {
+        const m = /^\x1b\[([0-9;]*)m$/.exec(p);
+        if (m) {
+          if (open) { out += '</span>'; open = false; }
+          const codes = m[1].split(';');
+          const c = codes.find(x => ansiColors[x]);
+          if (c) { out += `<span style="color:${ansiColors[c]}">`; open = true; }
+        } else {
+          out += escHtml(p);
+        }
+      }
+      if (open) out += '</span>';
+      return out;
+    };
     const es = new EventSource('/events');
     es.addEventListener('state', (e) => {
       try {
         const d = JSON.parse(e.data);
         if (!d.id) return;
+        const dash = d.id.indexOf('-');
+        const domain = dash > 0 ? d.id.slice(0, dash) : '';
+        const objId = dash > 0 ? d.id.slice(dash + 1) : d.id;
         let row = sensorRows.get(d.id);
         if (!row) {
           row = document.createElement('div');
           row.className = 'sensor-row';
-          row.innerHTML = '<span class="sensor-name"></span><span class="sensor-val"></span>';
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'sensor-name';
+          row.appendChild(nameSpan);
+          if (domain === 'text') {
+            const wrap = document.createElement('span');
+            wrap.className = 'ctrl-wrap';
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            const btn = document.createElement('button');
+            btn.textContent = 'Send';
+            const send = () => fetch(`/text/${objId}/set?value=${encodeURIComponent(inp.value)}`, { method: 'POST' });
+            btn.onclick = send;
+            inp.onkeydown = (ev) => { if (ev.key === 'Enter') send(); };
+            wrap.append(inp, btn);
+            row.appendChild(wrap);
+          } else if (domain === 'button') {
+            const wrap = document.createElement('span');
+            wrap.className = 'ctrl-wrap';
+            const btn = document.createElement('button');
+            btn.textContent = 'Press';
+            btn.onclick = () => fetch(`/button/${objId}/press`, { method: 'POST' });
+            wrap.appendChild(btn);
+            row.appendChild(wrap);
+          } else if (domain === 'switch') {
+            const wrap = document.createElement('span');
+            wrap.className = 'ctrl-wrap';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.onchange = () => fetch(`/switch/${objId}/${cb.checked ? 'turn_on' : 'turn_off'}`, { method: 'POST' });
+            wrap.appendChild(cb);
+            row.appendChild(wrap);
+          } else if (domain === 'number') {
+            const wrap = document.createElement('span');
+            wrap.className = 'ctrl-wrap';
+            const inp = document.createElement('input');
+            inp.type = 'number';
+            const btn = document.createElement('button');
+            btn.textContent = 'Set';
+            btn.onclick = () => fetch(`/number/${objId}/set?value=${encodeURIComponent(inp.value)}`, { method: 'POST' });
+            wrap.append(inp, btn);
+            row.appendChild(wrap);
+          } else {
+            const valSpan = document.createElement('span');
+            valSpan.className = 'sensor-val';
+            row.appendChild(valSpan);
+          }
           const isDiag = d.entity_category === 2 || /heap/i.test(d.name || d.id);
           (isDiag ? diagEl : sensorsEl).appendChild(row);
           sensorRows.set(d.id, row);
         }
         row.querySelector('.sensor-name').textContent = d.name || d.id;
-        row.querySelector('.sensor-val').textContent = d.state ?? d.value ?? '';
+        const valEl = row.querySelector('.sensor-val');
+        if (valEl) valEl.textContent = d.state ?? d.value ?? '';
+        const inpEl = row.querySelector('input[type="text"], input[type="number"]');
+        if (inpEl && document.activeElement !== inpEl && d.value !== undefined) inpEl.value = d.value;
+        const cbEl = row.querySelector('input[type="checkbox"]');
+        if (cbEl) cbEl.checked = !!d.value;
       } catch (_) {}
     });
     es.addEventListener('log', (e) => {
-      const clean = e.data.replace(/\x1b\[[0-9;]*m/g, '');
-      logsEl.textContent += clean + '\n';
-      if (logsEl.textContent.length > 16384) {
-        logsEl.textContent = logsEl.textContent.slice(-12288);
+      const div = document.createElement('div');
+      div.innerHTML = ansiToHtml(e.data);
+      logsEl.appendChild(div);
+      while (logsEl.childElementCount > 200) {
+        logsEl.removeChild(logsEl.firstChild);
       }
       logsEl.scrollTop = logsEl.scrollHeight;
     });
