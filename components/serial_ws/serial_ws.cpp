@@ -11,6 +11,67 @@ static const char *const TAG = "serial_ws";
 static const char *const HISTORY_FILE = "/serial.log";
 static const uint32_t FLUSH_INTERVAL_MS = 30000;
 
+static const char *parity_to_str(uart::UARTParityOptions p) {
+  switch (p) {
+    case uart::UART_CONFIG_PARITY_EVEN:
+      return "EVEN";
+    case uart::UART_CONFIG_PARITY_ODD:
+      return "ODD";
+    default:
+      return "NONE";
+  }
+}
+
+class SerialConfigHandler : public AsyncWebHandler {
+ public:
+  SerialConfigHandler(uart::UARTComponent *uart, const std::string &path)
+      : uart_(uart), path_(path) {}
+
+  bool canHandle(AsyncWebServerRequest *request) const override {
+    return (request->method() == HTTP_GET || request->method() == HTTP_POST) &&
+           request->url() == this->path_.c_str();
+  }
+
+  void handleRequest(AsyncWebServerRequest *request) override {
+    if (this->uart_ == nullptr) {
+      request->send(500, "application/json", "{\"error\":\"uart not ready\"}");
+      return;
+    }
+    if (request->method() == HTTP_POST) {
+      if (request->hasParam("baud_rate")) {
+        this->uart_->set_baud_rate(request->getParam("baud_rate")->value().toInt());
+      }
+      if (request->hasParam("data_bits")) {
+        this->uart_->set_data_bits(request->getParam("data_bits")->value().toInt());
+      }
+      if (request->hasParam("parity")) {
+        String p = request->getParam("parity")->value();
+        if (p == "EVEN") {
+          this->uart_->set_parity(uart::UART_CONFIG_PARITY_EVEN);
+        } else if (p == "ODD") {
+          this->uart_->set_parity(uart::UART_CONFIG_PARITY_ODD);
+        } else {
+          this->uart_->set_parity(uart::UART_CONFIG_PARITY_NONE);
+        }
+      }
+      if (request->hasParam("stop_bits")) {
+        this->uart_->set_stop_bits(request->getParam("stop_bits")->value().toInt());
+      }
+      this->uart_->load_settings();
+    }
+    char buf[128];
+    snprintf(buf, sizeof(buf),
+             "{\"baud_rate\":%u,\"data_bits\":%u,\"parity\":\"%s\",\"stop_bits\":%u}",
+             this->uart_->get_baud_rate(), this->uart_->get_data_bits(),
+             parity_to_str(this->uart_->get_parity()), this->uart_->get_stop_bits());
+    request->send(200, "application/json", buf);
+  }
+
+ protected:
+  uart::UARTComponent *uart_;
+  std::string path_;
+};
+
 void SerialWSComponent::setup() {
   if (web_server_base::global_web_server_base == nullptr) {
     ESP_LOGE(TAG, "web_server_base is not initialized");
@@ -41,6 +102,8 @@ void SerialWSComponent::setup() {
   });
 
   web_server_base::global_web_server_base->add_handler(this->ws_);
+  web_server_base::global_web_server_base->add_handler(
+      new SerialConfigHandler(this->parent_, this->ws_path_ + "/config"));
 }
 
 void SerialWSComponent::append_history_(const char *data, size_t len) {

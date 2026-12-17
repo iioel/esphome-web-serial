@@ -25,23 +25,79 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       overflow: hidden;
       font-family: sans-serif;
     }
-    #status {
-      height: 28px;
-      line-height: 28px;
+    #topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 34px;
       padding: 0 12px;
       font-size: 13px;
       color: #ccc;
       background: #252526;
       border-bottom: 1px solid #333;
+      box-sizing: border-box;
+    }
+    #topbar select, #topbar button {
+      background: #3c3c3c;
+      color: #eee;
+      border: 1px solid #555;
+      border-radius: 3px;
+      padding: 2px 6px;
+      font-size: 12px;
+    }
+    #topbar button {
+      cursor: pointer;
+    }
+    #topbar button:hover {
+      background: #4c4c4c;
+    }
+    #status {
+      margin-right: auto;
     }
     #terminal {
       width: 100%;
-      height: calc(100% - 28px);
+      height: calc(100% - 34px);
     }
   </style>
 </head>
 <body>
-  <div id="status">Connecting...</div>
+  <div id="topbar">
+    <span id="status">Connecting...</span>
+    <label>Baud:
+      <select id="baud">
+        <option value="9600">9600</option>
+        <option value="19200">19200</option>
+        <option value="38400">38400</option>
+        <option value="57600">57600</option>
+        <option value="115200" selected>115200</option>
+        <option value="230400">230400</option>
+        <option value="460800">460800</option>
+        <option value="921600">921600</option>
+      </select>
+    </label>
+    <label>Data:
+      <select id="databits">
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+        <option value="8" selected>8</option>
+      </select>
+    </label>
+    <label>Parity:
+      <select id="parity">
+        <option value="NONE" selected>NONE</option>
+        <option value="EVEN">EVEN</option>
+        <option value="ODD">ODD</option>
+      </select>
+    </label>
+    <label>Stop:
+      <select id="stopbits">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+      </select>
+    </label>
+    <button id="apply">Apply</button>
+  </div>
   <div id="terminal"></div>
   <script src="/xterm.min.js"></script>
   <script src="/xterm-addon-fit.min.js"></script>
@@ -77,6 +133,27 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       if (ws.readyState === WebSocket.OPEN) {
         ws.send(data);
       }
+    });
+
+    const configUrl = '__WS_PATH__/config';
+    fetch(configUrl).then(r => r.json()).then(cfg => {
+      if (cfg.baud_rate) document.getElementById('baud').value = cfg.baud_rate;
+      if (cfg.data_bits) document.getElementById('databits').value = cfg.data_bits;
+      if (cfg.parity) document.getElementById('parity').value = cfg.parity;
+      if (cfg.stop_bits) document.getElementById('stopbits').value = cfg.stop_bits;
+    }).catch(() => {});
+
+    document.getElementById('apply').addEventListener('click', () => {
+      const params = new URLSearchParams({
+        baud_rate: document.getElementById('baud').value,
+        data_bits: document.getElementById('databits').value,
+        parity: document.getElementById('parity').value,
+        stop_bits: document.getElementById('stopbits').value,
+      });
+      fetch(`${configUrl}?${params.toString()}`, { method: 'POST' })
+        .then(r => r.json())
+        .then(() => term.focus())
+        .catch(() => {});
     });
   </script>
 </body>
