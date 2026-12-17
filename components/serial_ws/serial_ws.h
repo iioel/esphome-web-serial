@@ -32,6 +32,8 @@ class SerialWSComponent : public Component, public uart::UARTDevice {
   bool dirty_{false};
   bool fs_ready_{false};
   uint32_t last_flush_{0};
+  uint32_t replay_client_id_{0};
+  uint32_t replay_at_{0};
   AsyncWebSocket *ws_{nullptr};
 };
 

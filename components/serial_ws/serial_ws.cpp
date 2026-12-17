@@ -154,6 +154,18 @@ void SerialWSComponent::loop() {
     }
   }
 
+  if (this->replay_client_id_ != 0 && (int32_t) (millis() - this->replay_at_) >= 0) {
+    AsyncWebSocketClient *c = this->ws_->client(this->replay_client_id_);
+    this->replay_client_id_ = 0;
+    if (c != nullptr && c->canSend() && !this->history_.empty()) {
+      const size_t max_chunk = 512;
+      for (size_t off = 0; off < this->history_.size() && c->canSend(); off += max_chunk) {
+        size_t n = std::min(max_chunk, this->history_.size() - off);
+        c->text(this->history_.c_str() + off, n);
+      }
+    }
+  }
+
   uint32_t now = millis();
   if (this->dirty_ && (now - this->last_flush_ >= FLUSH_INTERVAL_MS)) {
     this->last_flush_ = now;
@@ -165,12 +177,9 @@ void SerialWSComponent::on_ws_event_(AsyncWebSocket *server, AsyncWebSocketClien
                                      AwsEventType type, void *arg, uint8_t *data, size_t len) {
   if (type == WS_EVT_CONNECT) {
     ESP_LOGD(TAG, "WebSocket client #%u connected", client->id());
-    if (!this->history_.empty() && client->canSend()) {
-      const size_t max_chunk = 512;
-      for (size_t off = 0; off < this->history_.size() && client->canSend(); off += max_chunk) {
-        size_t n = std::min(max_chunk, this->history_.size() - off);
-        client->text(this->history_.c_str() + off, n);
-      }
+    if (!this->history_.empty()) {
+      this->replay_client_id_ = client->id();
+      this->replay_at_ = millis() + 150;
     }
   } else if (type == WS_EVT_DISCONNECT) {
     ESP_LOGD(TAG, "WebSocket client #%u disconnected", client->id());
