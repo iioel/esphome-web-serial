@@ -1,6 +1,7 @@
 #include "web_terminal.h"
 
 #include "esphome/core/log.h"
+#include "xterm_assets.h"
 
 namespace esphome {
 namespace web_terminal {
@@ -13,7 +14,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ESPHome Serial Console</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css" />
+  <link rel="stylesheet" href="/xterm.min.css" />
   <style>
     html, body {
       margin: 0;
@@ -42,8 +43,8 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 <body>
   <div id="status">Connecting...</div>
   <div id="terminal"></div>
-  <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js"></script>
+  <script src="/xterm.min.js"></script>
+  <script src="/xterm-addon-fit.min.js"></script>
   <script>
     const statusEl = document.getElementById('status');
     const term = new Terminal({ cursorBlink: true, convertEol: true });
@@ -88,10 +89,37 @@ class TerminalWebHandler : public AsyncWebHandler {
       : web_path_(web_path), ws_path_(ws_path) {}
 
   bool canHandle(AsyncWebServerRequest *request) const override {
-    return request->method() == HTTP_GET && request->url() == this->web_path_.c_str();
+    if (request->method() != HTTP_GET) {
+      return false;
+    }
+    const String &url = request->url();
+    return url == this->web_path_.c_str() || url == "/xterm.min.css" ||
+           url == "/xterm.min.js" || url == "/xterm-addon-fit.min.js";
   }
 
   void handleRequest(AsyncWebServerRequest *request) override {
+    const String &url = request->url();
+    if (url == "/xterm.min.css") {
+      auto *res = request->beginResponse(200, "text/css", XTERM_CSS_GZ, XTERM_CSS_GZ_len);
+      res->addHeader("Content-Encoding", "gzip");
+      res->addHeader("Cache-Control", "max-age=86400");
+      request->send(res);
+      return;
+    }
+    if (url == "/xterm.min.js") {
+      auto *res = request->beginResponse(200, "application/javascript", XTERM_JS_GZ, XTERM_JS_GZ_len);
+      res->addHeader("Content-Encoding", "gzip");
+      res->addHeader("Cache-Control", "max-age=86400");
+      request->send(res);
+      return;
+    }
+    if (url == "/xterm-addon-fit.min.js") {
+      auto *res = request->beginResponse(200, "application/javascript", XTERM_FIT_JS_GZ, XTERM_FIT_JS_GZ_len);
+      res->addHeader("Content-Encoding", "gzip");
+      res->addHeader("Cache-Control", "max-age=86400");
+      request->send(res);
+      return;
+    }
     String html(FPSTR(INDEX_HTML));
     html.replace("__WS_PATH__", this->ws_path_.c_str());
     request->send(200, "text/html", html);
